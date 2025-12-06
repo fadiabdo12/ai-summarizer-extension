@@ -11,6 +11,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 // Create or update the summary box on the page
 function showSummaryBox(text) {
+  console.log("showSummaryBox called with text:", text);
   const existingBox = document.getElementById("ai-summary-box");
 
   // If the box already exists, just update the text
