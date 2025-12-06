@@ -1,5 +1,8 @@
 console.log("Background script is loaded.");
 
+const USE_FAKE_API = true;
+const SUMMARY_API_URL = "http://localhost:3000/api/summarize"; // Example local API endpoint
+
 chrome.runtime.onInstalled.addListener(() => {
   console.log("Extension installed and ready.");
 
@@ -18,19 +21,42 @@ async function getSummary(text) {
     return "No text selected for summarization.";
   }
 
-  //Fake summary logic
-  const maxChars = 200;
-  let summaryBase = trimmed;
+  if (USE_FAKE_API) {
+    //Fake summary logic
+    const maxChars = 200;
+    let summaryBase = trimmed;
 
-  //Try to cut at a sentence boundary if possible
-  const sentenceEnd = trimmed.indexOf(". ");
-  if (sentenceEnd !== -1 && sentenceEnd < maxChars) {
-    summaryBase = trimmed.slice(0, sentenceEnd + 1);
-  } else if (trimmed.length > maxChars) {
-    summaryBase = trimmed.slice(0, maxChars) + "...";
+    //Try to cut at a sentence boundary if possible
+    const sentenceEnd = trimmed.indexOf(". ");
+    if (sentenceEnd !== -1 && sentenceEnd < maxChars) {
+      summaryBase = trimmed.slice(0, sentenceEnd + 1);
+    } else if (trimmed.length > maxChars) {
+      summaryBase = trimmed.slice(0, maxChars) + "...";
+    }
+
+    return `Fake Summary: ${summaryBase}`;
   }
 
-  return `Fake Summary: ${summaryBase}`;
+  //Real API call
+  const response = await fetch(SUMMARY_API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: trimmed }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text().catch(() => "");
+    throw new Error(
+      `Backend error: ${response.status} ${response.statusText} ${errorText}`
+    );
+  }
+
+  const data = await response.json();
+  if (!data || typeof data.summary !== "string") {
+    throw new Error("Backend response did not contain a summary String.");
+  }
+
+  return data.summary;
 }
 
 // Listen for clicks on our context menu item

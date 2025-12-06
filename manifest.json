@@ -17,5 +17,6 @@
       "js": ["contentScript.js"],
       "run_at": "document_end"
     }
-  ]
+  ],
+  "host_permissions": ["http://localhost:3000/*"]
 }
